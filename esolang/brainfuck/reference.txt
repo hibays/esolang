@@ -1,0 +1,4 @@
+﻿https://en.m.wikipedia.org/wiki/Brainfuck
+https://codegolf.stackexchange.com/questions/5418/brainf-golfer/5440#5440
+https://www.nayuki.io/page/optimizing-brainfuck-compiler
+http://calmerthanyouare.org/2015/01/07/optimizing-brainfuck.html
