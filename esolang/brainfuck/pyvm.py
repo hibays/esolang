@@ -1,10 +1,8 @@
 ﻿'''Interpreter of brainfuck in python'''
 
 __all__ = ['RunBf']
-try :
-	from .bfparser import *
-except :
-	from bfparser import *
+
+from .bfparser import *
 
 from os import write, read
 from time import sleep

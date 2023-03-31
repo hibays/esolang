@@ -1,10 +1,6 @@
-﻿try :
-	from .brainfuck.bf2c import compile as c_compile
-except :
-	from brainfuck.bf2c import compile as c_compile
-finally :
-	from pathlib import Path
-	
+﻿from .brainfuck.bf2c import compile as c_compile
+from pathlib import Path
+
 def main(mode='compile') :
 	tsp = Path(__file__).parent/'_test'
 	for bf in tsp.iterdir() :
@@ -28,6 +24,3 @@ def main(mode='compile') :
 				f.write(c)
 				
 			print('\t-> Done')
-			
-if __name__ == '__main__' :
-	main()

@@ -4,12 +4,14 @@ from cffi import FFI
 
 ffi = FFI()
 ffi.cdef("char *Execute_rc(const char *bfcode);")
-try :
-	lib = ffi.verify(sources=['cbfi.c'])
-except :
-	lib = ffi.dlopen("cbfi.dll")
 
-def RunBf(bfcode, _Execute=lib.Execute_rc) :
+from .._exec import cbfi
+if not cbfi :
+	raise RuntimeError('No built C Dynamic Link Library for brainfuck virtual machine found!')
+
+lib = ffi.dlopen(cbfi)
+
+def RunBf(bfcode, _Execute=lib.Execute_rc) : # type: ignore
 	return _Execute(bfcode)
 
 if __name__ == '__main__' :

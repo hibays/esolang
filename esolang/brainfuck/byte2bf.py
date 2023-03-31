@@ -1,7 +1,6 @@
 __all__ = ['encode']
 
-try    : from .bfparser import Paper
-except : from bfparser import Paper
+from .bfparser import Paper
 
 def encode(data: bytes, mode=2) :
 	'''
