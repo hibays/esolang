@@ -1,11 +1,17 @@
+#include <gc/gc.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+// Required: https://www.hboehm.info/gc
+#include <gc.h>
+
+
+typedef unsigned char u8;
 typedef unsigned long long ull;
 
 typedef struct node Node;
 struct node {
-	unsigned char val;
+	u8 val;
 	Node *last, *next;
 };
 
@@ -15,8 +21,8 @@ struct node2 {
 	Node2 *last, *next;
 };
 
-Node *mknode(unsigned char val, Node *last, Node *next) {
-	Node *nnode = (Node *)malloc(sizeof(Node));
+Node *mknode(u8 val, Node *last, Node *next) {
+	Node *nnode = (Node *)GC_malloc(sizeof(Node));
 	
 	nnode->val  = val;
 	nnode->last = last;
@@ -26,45 +32,13 @@ Node *mknode(unsigned char val, Node *last, Node *next) {
 }
 
 Node2 *mknode2(ull val, Node2 *last, Node2 *next) {
-	Node2 *nnode = (Node2 *)malloc(sizeof(Node2));
+	Node2 *nnode = (Node2 *)GC_malloc(sizeof(Node2));
 	
 	nnode->val  = val;
 	nnode->last = last;
 	nnode->next = next;
 	
 	return nnode;
-}
-
-void clnode(Node *node) {
-	if (node->next) {
-		Node *r = node->next;
-		while (r->next) {
-			r = r->next;
-			free(r->last);
-		}
-		free(r);
-	}
-	while (node->last) {
-		node = node->last;
-		free(node->next);
-	}
-	free(node);
-}
-
-void clnode2(Node2 *node) {
-	if (node->next) {
-		Node2 *r = node->next;
-		while (r->next) {
-			r = r->next;
-			free(r->last);
-		}
-		free(r);
-	}
-	while (node->last) {
-		node = node->last;
-		free(node->next);
-	}
-	free(node);
 }
 
 #include "map.c"
@@ -113,7 +87,7 @@ Node *Execute(const char *bfcode) {
 				
 			} else {
 				loop = loop->last;
-				free(loop->next);
+				GC_free(loop->next);
 				loop->next = NULL;
 			}
 		
@@ -145,8 +119,6 @@ Node *Execute(const char *bfcode) {
 	
 		}
 	}
-	clnode(paper);
-	clnode2(loop);
 	hashmap_free(jump);
 	
 	return result;
@@ -161,12 +133,11 @@ const char *Execute_rc(const char *bfcode) {
 		++length;
 	}
 
-	char cres[length];
+	char *cres = GC_malloc(length);
 	for (ull i=0; i<length; ++i) {
 		cres[i] = res->val;
 		res = res->next;
 	}
-	clnode(res);
 
 	return cres;
 }
