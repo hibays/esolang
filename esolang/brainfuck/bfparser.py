@@ -73,16 +73,15 @@ def _non_loop_clean(code, _p=reCOMPILE(r'([+-]*\[[+-]\])+(?P<worked>\[-\])')) :
 def _format_input(code, _p=reCOMPILE(r',{2,}')) :
 	return _p.sub(',', code)
 
-def initopt(code: str, _p=reCOMPILE(r'[-<>+\[\].,]+')) :
+def initopt(code: str, _p=reCOMPILE(r'[^-<>+\[\].,]+')) :
 	'''初始化输入的brainfuck字符串
 	note: 其将`[+/-]`替换为'0'以解析
 	'''
-	code = ''.join(_p.findall(code))
-	code = _format_zeros_loop(code)
+	code = _p.sub('', code)
+	#code = _format_zeros_loop(code) # note: this buged
 	code = _format_input(code)
 	code = _del_start_loop(code)
-	# note: _while_loop_clean buged
-	#code = _while_loop_clean(code)
+	#code = _while_loop_clean(code) # note: this buged
 	code = _non_loop_clean(code)
 	while '[]' in code :
 		code = code.replace('[]', '')

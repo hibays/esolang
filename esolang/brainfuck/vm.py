@@ -1,7 +1,8 @@
 __all__ = ['RunBF']
 
 try :
-    from .cvm import RunBF as cRunBF
+    from .cvm import RunBF
+    cRunBF = RunBF
 except :
     cRunBF = None
 

@@ -11,15 +11,10 @@ if not cbfi :
 
 lib = ffi.dlopen(cbfi)
 
-from ctypes import string_at
+from .bfparser import initopt
 
 def RunBF(bfcode, _Execute_rc=lib.Execute_rc, _ffi=ffi) : # type: ignore
 	if type(bfcode) is str :
-		bfcode = bfcode.encode('latin-1')
+		bfcode = initopt(bfcode).encode()
 
-	res = _Execute_rc(bfcode)
-
-	return _ffi.string(res)
-
-if __name__ == '__main__' :
-	r = RunBF(b"+++++++++[<++++++>-]<...")
+	return _ffi.string(_Execute_rc(bfcode))
