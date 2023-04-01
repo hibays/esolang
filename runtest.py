@@ -1,3 +1,6 @@
-from esolang.brainfuck.cvm import RunBf
+from esolang.brainfuck.vm import RunBF
 
-r = RunBf(b"+++++++++[<++++++>-]<...")
+r = RunBF("+++++++++[<++++++>-]<...")
+
+print()
+print(r)

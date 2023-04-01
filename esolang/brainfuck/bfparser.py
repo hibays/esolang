@@ -59,6 +59,7 @@ def _del_start_loop(code) :
 				value += ((i=='+')<<1)-1
 			if value or i == ',' :
 				return i + ''.join(itercode)
+	return code
 
 def _format_zeros_loop(code, _p=reCOMPILE(r'(\[[+-]\])+')) :
 	return _p.sub('0', code).replace(']0', ']')
@@ -72,7 +73,7 @@ def _non_loop_clean(code, _p=reCOMPILE(r'([+-]*\[[+-]\])+(?P<worked>\[-\])')) :
 def _format_input(code, _p=reCOMPILE(r',{2,}')) :
 	return _p.sub(',', code)
 
-def initopt(code, _p=reCOMPILE(r'[-<>+\[\].,]+')) :
+def initopt(code: str, _p=reCOMPILE(r'[-<>+\[\].,]+')) :
 	'''初始化输入的brainfuck字符串
 	note: 其将`[+/-]`替换为'0'以解析
 	'''
@@ -157,10 +158,10 @@ def middleopt(code) :
 			elif code[-1] in '+-' : state[-1] |= 3
 			elif code[-1] in '[]' : state[-1] |= 2
 		else :
-			if   code[-1] in '<>' : state[-1] = ((char=='>')<<1)-1 << 3 | 1
-			elif code[-1] in '+-' : state[-1] = ((char=='+')<<1)-1 << 3 | 3
-			elif code[-1] in '[]' : state[-1] = ((char=='[')<<1)-1 << 3 | 2
-			elif code[-1] == '.'  : state[-1] = ((char=='.')<<1)-1 << 3
+			if   code[-1] in '<>' : state[-1] = ((code[-1]=='>')<<1)-1 << 3 | 1
+			elif code[-1] in '+-' : state[-1] = ((code[-1]=='+')<<1)-1 << 3 | 3
+			elif code[-1] in '[]' : state[-1] = ((code[-1]=='[')<<1)-1 << 3 | 2
+			elif code[-1] == '.'  : state[-1] = ((code[-1]=='.')<<1)-1 << 3
 				
 	return state
 	

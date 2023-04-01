@@ -1,4 +1,4 @@
-__all__ = ['RunBf']
+__all__ = ['RunBF']
 
 from cffi import FFI
 
@@ -11,8 +11,15 @@ if not cbfi :
 
 lib = ffi.dlopen(cbfi)
 
-def RunBf(bfcode, _Execute=lib.Execute_rc) : # type: ignore
-	return _Execute(bfcode)
+from ctypes import string_at
+
+def RunBF(bfcode, _Execute_rc=lib.Execute_rc, _ffi=ffi) : # type: ignore
+	if type(bfcode) is str :
+		bfcode = bfcode.encode('latin-1')
+
+	res = _Execute_rc(bfcode)
+
+	return _ffi.string(res)
 
 if __name__ == '__main__' :
-	r = RunBf(b"+++++++++[<++++++>-]<...")
+	r = RunBF(b"+++++++++[<++++++>-]<...")

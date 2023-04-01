@@ -124,7 +124,7 @@ Node *Execute(const char *bfcode) {
 	return result;
 }
 
-const char *Execute_rc(const char *bfcode) {
+char *Execute_rc(const char *bfcode) {
 	Node *res = Execute(bfcode);
 
 	ull length = 0;
@@ -132,44 +132,53 @@ const char *Execute_rc(const char *bfcode) {
 		res = res->last;
 		++length;
 	}
-
-	char *cres = GC_malloc(length);
+	
+	char *cres = GC_malloc(length+1);
 	for (ull i=0; i<length; ++i) {
 		cres[i] = res->val;
 		res = res->next;
 	}
+	cres[length] = '\0';
 
 	return cres;
 }
 
 #include <sys/stat.h>
 
-Node *Executefile(const char *file) {
+char *Execute_file(const char *file) {
 	struct stat buf;
 	stat(file, &buf);
 	const ull fsize = buf.st_size;
 	
 	FILE *fp = fopen(file, "rb");
+	if(fp == NULL) {
+        perror("Failed to open input file");
+        return NULL;
+    }
+
 	char code[fsize];
 	for(ull i=0; i<=fsize; ++i)
 		code[i] = getc(fp);
 	fclose(fp);
 
-	return Execute(code);
+	return Execute_rc(code);
 }
 
 int main(int argc, char *argv[]) {
 
-	for (short i = 0; i < argc; ++i)
-		if (!access(argv[i], 4))
-			Executefile(argv[i]);
-		else
-			Execute(argv[i]);
+	for (short i = 0; i < argc; ++i) {
+		if (!access(argv[i], 4)) {
+			char *res = Execute_file(argv[i]);
+		}
+		else {
+			char *res = Execute_rc(argv[i]);
+		}
+	}
 
 	//Execute_rc("+[-->-[>>+>-----<<]<--<---]>-.>>>+.>>..+++[.>]<<<<.+++.------.<<-.>>>>+.(72)");
-	//Executefile("../_test/mandelbrot.bf");
-	//Executefile("../_test/awib.bf");
-	//Executefile("../_test/long.bf");
+	//Execute_file("../_test/mandelbrot.bf");
+	//Execute_file("../_test/awib.bf");
+	//Execute_file("../_test/long.bf");
 
 	return 0;
 }

@@ -1,6 +1,3 @@
 {
-	"code-runner.executorMap": {
-		"c": "cd $dir && clang -O3 '$fileName' -o '$fileNameWithoutExt.exe' && clang -fPIC -O3 -shared '$fileName' -o '$fileNameWithoutExt.dll' && .\\'$fileNameWithoutExt' && binit '0$fileNameWithoutExt.exe'",
-	},
 	"python.analysis.typeCheckingMode": "basic",
 }
