@@ -1,10 +1,12 @@
-#include <gc/gc.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 // Required: https://www.hboehm.info/gc
-#include <gc.h>
-
+#include <gc/gc.h>
+#define malloc GC_malloc
+#define calloc(m,n) GC_malloc((m)*(n))
+#define realloc GC_realloc
+#define free GC_free
 
 typedef unsigned char u8;
 typedef unsigned long long ull;
@@ -12,54 +14,41 @@ typedef unsigned long long ull;
 typedef struct node Node;
 struct node {
 	u8 val;
-	Node *last, *next;
+	Node *prev, *next;
 };
 
-typedef struct node2 Node2;
-struct node2 {
-	ull val;
-	Node2 *last, *next;
-};
-
-Node *mknode(u8 val, Node *last, Node *next) {
-	Node *nnode = (Node *)GC_malloc(sizeof(Node));
+Node *mknode(u8 val, Node *prev, Node *next) {
+	Node *nnode = (Node *)malloc(sizeof(Node));
 	
 	nnode->val  = val;
-	nnode->last = last;
+	nnode->prev = prev;
 	nnode->next = next;
 	
 	return nnode;
 }
 
-Node2 *mknode2(ull val, Node2 *last, Node2 *next) {
-	Node2 *nnode = (Node2 *)GC_malloc(sizeof(Node2));
-	
-	nnode->val  = val;
-	nnode->last = last;
-	nnode->next = next;
-	
-	return nnode;
-}
+#include "utarray.h"
+static const UT_icd ut_ull_icd UTARRAY_UNUSED = {sizeof(ull),NULL,NULL,NULL};
 
 #include "map.c"
+#include "utstring.h"
 
-Node *Execute(const char *bfcode) {
-	Node *result = mknode(0, NULL, NULL);
-	Node  *paper = mknode(0, NULL, NULL);
-	Node2  *loop = mknode2(0, NULL, NULL);
-	hashmap *jump = hashmap_create();
+
+char *Execute(const char *bfcode) {
+	UT_string *result; utstring_new(result);
+	Node *paper = mknode(0, NULL, NULL);
+	UT_array *loop; utarray_new(loop, &ut_ull_icd);
+	hashmap *jumpmap = hashmap_create();
 	ull tmpval;
 	
 	char c = bfcode[0];
 	for (ull sp=0; c; c=bfcode[++sp]) {
 		if (c == '[') {
 			if (paper->val) {
-				loop->val = sp;
-				loop->next = mknode2(0, loop, NULL);
-				loop = loop->next;
+				utarray_push_back(loop, &sp);
 
 			} else {
-				if (hashmap_get(jump, &sp, sizeof(ull), &tmpval)) {
+				if (hashmap_get(jumpmap, &sp, sizeof(ull), &tmpval)) {
 					sp = tmpval;
 					continue;
 				}
@@ -72,8 +61,8 @@ Node *Execute(const char *bfcode) {
 						++depth;
 					} else if (d == ']') {
 						if (!depth--) {
-							if (loop->last)
-								hashmap_set(jump, &sp, sizeof(ull), i);
+							if (utarray_len(loop))
+								hashmap_set(jumpmap, &sp, sizeof(ull), i);
 							sp = i;
 							break;
 						}
@@ -83,18 +72,16 @@ Node *Execute(const char *bfcode) {
 		
 		} else if (c == ']') {
 			if (paper->val) {
-				sp = loop->last->val;
+				sp = *(ull *)utarray_back(loop);
 				
 			} else {
-				loop = loop->last;
-				GC_free(loop->next);
-				loop->next = NULL;
+				utarray_pop_back(loop);
 			}
 		
 		} else if (c == '<') {
-			if (!paper->last)
-				paper->last = mknode(0, NULL, paper);
-			paper = paper->last;
+			if (!paper->prev)
+				paper->prev = mknode(0, NULL, paper);
+			paper = paper->prev;
 		
 		} else if (c == '>') {
 			if (!paper->next)
@@ -110,37 +97,15 @@ Node *Execute(const char *bfcode) {
 		} else if (c == '.') {
 			putchar(paper->val);
 			
-			result->val = paper->val;
-			result->next = mknode(0, result, NULL);
-			result = result->next;
+			utstring_printf(result, "%c", paper->val);
 		
 		} else if (c == ',') {
 			paper->val = getchar();
 	
 		}
 	}
-	hashmap_free(jump);
 	
-	return result;
-}
-
-char *Execute_rc(const char *bfcode) {
-	Node *res = Execute(bfcode);
-
-	ull length = 0;
-	while (res->last) {
-		res = res->last;
-		++length;
-	}
-	
-	char *cres = GC_malloc(length+1);
-	for (ull i=0; i<length; ++i) {
-		cres[i] = res->val;
-		res = res->next;
-	}
-	cres[length] = '\0';
-
-	return cres;
+	return utstring_body(result);
 }
 
 #include <sys/stat.h>
@@ -161,7 +126,7 @@ char *Execute_file(const char *file) {
 		code[i] = getc(fp);
 	fclose(fp);
 
-	return Execute_rc(code);
+	return Execute(code);
 }
 
 int main(int argc, char *argv[]) {
@@ -171,7 +136,7 @@ int main(int argc, char *argv[]) {
 			char *res = Execute_file(argv[i]);
 		}
 		else {
-			char *res = Execute_rc(argv[i]);
+			char *res = Execute(argv[i]);
 		}
 	}
 

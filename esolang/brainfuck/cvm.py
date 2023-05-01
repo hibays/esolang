@@ -3,7 +3,7 @@ __all__ = ['RunBF']
 from cffi import FFI
 
 ffi = FFI()
-ffi.cdef("char *Execute_rc(const char *bfcode);")
+ffi.cdef("char *Execute(const char *bfcode);")
 
 from .._exec import cbfi
 if not cbfi :
@@ -13,8 +13,8 @@ lib = ffi.dlopen(cbfi)
 
 from .bfparser import initopt
 
-def RunBF(bfcode, _Execute_rc=lib.Execute_rc, _ffi=ffi) : # type: ignore
+def RunBF(bfcode, _Execute=lib.Execute, _ffi_string=ffi.string) : # type: ignore
 	if type(bfcode) is str :
 		bfcode = initopt(bfcode).encode()
 
-	return _ffi.string(_Execute_rc(bfcode))
+	return _ffi_string(_Execute(bfcode))

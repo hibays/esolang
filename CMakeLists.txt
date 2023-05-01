@@ -4,6 +4,8 @@ project(c-ire)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ../esolang/_exec)
 
+include_directories(src/uthash)
+
 add_library(cbfi SHARED src/cbfi.c)
 target_link_libraries(cbfi gc)
 
