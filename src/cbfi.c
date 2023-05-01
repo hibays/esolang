@@ -1,8 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 // Required: https://www.hboehm.info/gc
-#include <gc/gc.h>
+#include <gc.h>
 #define malloc GC_malloc
 #define calloc(m,n) GC_malloc((m)*(n))
 #define realloc GC_realloc
