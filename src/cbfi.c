@@ -1,13 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
-
-// Required: https://www.hboehm.info/gc
-#include <gc.h>
-#define malloc GC_malloc
-#define calloc(m,n) GC_malloc((m)*(n))
-#define realloc GC_realloc
-#define free GC_free
 
 typedef unsigned char u8;
 typedef unsigned long long ull;
@@ -31,16 +25,22 @@ Node *mknode(u8 val, Node *prev, Node *next) {
 #include "utarray.h"
 static const UT_icd ut_ull_icd UTARRAY_UNUSED = {sizeof(ull),NULL,NULL,NULL};
 
-#include "map.c"
+#include "uthash.h"
 #include "utstring.h"
 
+struct Jumpmap {
+	ull to_jump_to;
+	
+	ull sp;
+	UT_hash_handle hh;
+};
+typedef struct Jumpmap Jumpmap;
 
 char *Execute(const char *bfcode) {
 	UT_string *result; utstring_new(result);
 	Node *paper = mknode(0, NULL, NULL);
 	UT_array *loop; utarray_new(loop, &ut_ull_icd);
-	hashmap *jumpmap = hashmap_create();
-	ull tmpval;
+	Jumpmap *_jm_head = NULL;
 	
 	char c = bfcode[0];
 	for (ull sp=0; c; c=bfcode[++sp]) {
@@ -49,8 +49,10 @@ char *Execute(const char *bfcode) {
 				utarray_push_back(loop, &sp);
 
 			} else {
-				if (hashmap_get(jumpmap, &sp, sizeof(ull), &tmpval)) {
-					sp = tmpval;
+				Jumpmap *_jm_node = NULL;
+				HASH_FIND(hh, _jm_head, &sp, sizeof(ull), _jm_node);
+				if (_jm_node) {
+					sp = _jm_node->to_jump_to;
 					continue;
 				}
 
@@ -62,8 +64,12 @@ char *Execute(const char *bfcode) {
 						++depth;
 					} else if (d == ']') {
 						if (!depth--) {
-							if (utarray_len(loop))
-								hashmap_set(jumpmap, &sp, sizeof(ull), i);
+							if (utarray_len(loop)) {
+								_jm_node = (Jumpmap *)malloc(sizeof *_jm_node);
+								_jm_node->sp = sp;
+								_jm_node->to_jump_to = i;
+								HASH_ADD(hh, _jm_head, sp, sizeof(ull), _jm_node);
+							}
 							sp = i;
 							break;
 						}
@@ -105,8 +111,26 @@ char *Execute(const char *bfcode) {
 	
 		}
 	}
+	utarray_free(loop);
 	
-	return utstring_body(result);
+	for (; paper->next; paper = paper->next);
+	for (; paper->prev;) {
+		paper->prev = paper;
+		free(paper->next);
+		paper->next = NULL;
+	}
+	
+	Jumpmap *_jm_node, *_jm_tmp;
+	HASH_ITER(hh, _jm_head, _jm_node, _jm_tmp) {
+		HASH_DEL(_jm_head, _jm_node);
+		free(_jm_node);
+    }
+	
+	char *_res = (char *)malloc(utstring_len(result)+1);
+	strcpy(_res, utstring_body(result));
+	utstring_free(result);
+	
+	return _res;
 }
 
 #include <sys/stat.h>
@@ -141,10 +165,9 @@ int main(int argc, char *argv[]) {
 		}
 	}
 
-	//Execute_rc("+[-->-[>>+>-----<<]<--<---]>-.>>>+.>>..+++[.>]<<<<.+++.------.<<-.>>>>+.(72)");
-	//Execute_file("../_test/mandelbrot.bf");
-	//Execute_file("../_test/awib.bf");
-	//Execute_file("../_test/long.bf");
+	Execute_file("../esolang/_test/mandelbrot.bf");
+	//Execute_file("../esolang/_test/awib.bf");
+	//Execute_file("../esolang/_test/long.bf");
 
 	return 0;
 }
