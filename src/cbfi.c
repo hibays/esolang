@@ -4,8 +4,23 @@
 #include <unistd.h>
 
 typedef unsigned char u8;
-typedef signed long long ll;
 typedef unsigned long long ull;
+
+typedef struct node Node;
+struct node {
+	u8 val;
+	Node *prev, *next;
+};
+
+Node *mknode(u8 val, Node *prev, Node *next) {
+	Node *nnode = (Node *)malloc(sizeof(Node));
+	
+	nnode->val  = val;
+	nnode->prev = prev;
+	nnode->next = next;
+	
+	return nnode;
+}
 
 #include "utarray.h"
 static const UT_icd ut_ull_icd UTARRAY_UNUSED = {sizeof(ull),NULL,NULL,NULL};
@@ -16,38 +31,28 @@ static const UT_icd ut_ull_icd UTARRAY_UNUSED = {sizeof(ull),NULL,NULL,NULL};
 struct Jumpmap {
 	ull to_jump_to;
 	
-	ull id;
+	ull sp;
 	UT_hash_handle hh;
 };
 typedef struct Jumpmap Jumpmap;
 
-struct Paper {
-	u8 val;
-	
-	ll id;
-	UT_hash_handle hh;
-};
-typedef struct Paper Paper;
-
 char *Execute(const char *bfcode) {
 	UT_string *result; utstring_new(result);
+	Node *paper = mknode(0, NULL, NULL);
 	UT_array *loop; utarray_new(loop, &ut_ull_icd);
-	Jumpmap *jm_head = NULL;
-	Paper *paper_head = NULL, *paper_node;
-	ll paper_idx = 0;
+	Jumpmap *_jm_head = NULL;
 	
 	char c = bfcode[0];
 	for (ull sp=0; c; c=bfcode[++sp]) {
 		if (c == '[') {
-			HASH_FIND(hh, paper_head, &paper_idx, sizeof(ll), paper_node);
-			if (paper_node && paper_node->val) {
+			if (paper->val) {
 				utarray_push_back(loop, &sp);
 
 			} else {
-				Jumpmap *jm_node = NULL;
-				HASH_FIND(hh, jm_head, &sp, sizeof(ull), jm_node);
-				if (jm_node) {
-					sp = jm_node->to_jump_to;
+				Jumpmap *_jm_node = NULL;
+				HASH_FIND(hh, _jm_head, &sp, sizeof(ull), _jm_node);
+				if (_jm_node) {
+					sp = _jm_node->to_jump_to;
 					continue;
 				}
 
@@ -60,10 +65,10 @@ char *Execute(const char *bfcode) {
 					} else if (d == ']') {
 						if (!depth--) {
 							if (utarray_len(loop)) {
-								jm_node = (Jumpmap *)malloc(sizeof *jm_node);
-								jm_node->id = sp;
-								jm_node->to_jump_to = i;
-								HASH_ADD(hh, jm_head, id, sizeof(ull), jm_node);
+								_jm_node = (Jumpmap *)malloc(sizeof *_jm_node);
+								_jm_node->sp = sp;
+								_jm_node->to_jump_to = i;
+								HASH_ADD(hh, _jm_head, sp, sizeof(ull), _jm_node);
 							}
 							sp = i;
 							break;
@@ -73,8 +78,7 @@ char *Execute(const char *bfcode) {
 			}
 		
 		} else if (c == ']') {
-			HASH_FIND(hh, paper_head, &paper_idx, sizeof(ll), paper_node);
-			if (paper_node && paper_node->val) {
+			if (paper->val) {
 				sp = *(ull *)utarray_back(loop);
 				
 			} else {
@@ -82,68 +86,47 @@ char *Execute(const char *bfcode) {
 			}
 		
 		} else if (c == '<') {
-			--paper_idx;
+			if (!paper->prev)
+				paper->prev = mknode(0, NULL, paper);
+			paper = paper->prev;
 		
 		} else if (c == '>') {
-			++paper_idx;
+			if (!paper->next)
+				paper->next = mknode(0, paper, NULL);
+			paper = paper->next;
 		
 		} else if (c == '+') {
-			HASH_FIND(hh, paper_head, &paper_idx, sizeof(ll), paper_node);
-			if (paper_node) {
-				++paper_node->val;
-			} else {
-				paper_node = (Paper *)malloc(sizeof *paper_node);
-				paper_node->id = paper_idx, paper_node->val = 1;
-				HASH_ADD(hh, paper_head, id, sizeof(ll), paper_node);
-			}
+			++paper->val;
 		
 		} else if (c == '-') {
-			HASH_FIND(hh, paper_head, &paper_idx, sizeof(ll), paper_node);
-			if (paper_node) {
-				--paper_node->val;
-
-			} else {
-				paper_node = (Paper *)malloc(sizeof *paper_node);
-				paper_node->id = paper_idx, paper_node->val = -1;
-				HASH_ADD(hh, paper_head, id, sizeof(ll), paper_node);
-			}
+			--paper->val;
 		
 		} else if (c == '.') {
-			HASH_FIND(hh, paper_head, &paper_idx, sizeof(ll), paper_node);
-			if (paper_node) {
-				putchar(paper_node->val);
-				utstring_printf(result, "%c", paper_node->val);
-
-			} else {
-				putchar(0);
-				utstring_printf(result, "%c", 0);
-			}
+			putchar(paper->val);
+			
+			utstring_printf(result, "%c", paper->val);
 		
 		} else if (c == ',') {
-			HASH_FIND(hh, paper_head, &paper_idx, sizeof(ll), paper_node);
-			if (paper_node) {
-				paper_node->val = getchar();
-				
-			} else {
-				paper_node = (Paper *)malloc(sizeof *paper_node);
-				paper_node->id = paper_idx, paper_node->val = getchar();
-				HASH_ADD(hh, paper_head, id, sizeof(ll), paper_node);
-			}
+			paper->val = getchar();
+	
 		}
 	}
 	utarray_free(loop);
 	
-	Jumpmap *jm_node, *jm_tmp;
-	HASH_ITER(hh, jm_head, jm_node, jm_tmp) {
-		HASH_DEL(jm_head, jm_node);
-		free(jm_node);
+	for (; paper->next; paper = paper->next);
+	for (Node *rp=paper->prev; rp; rp=paper->prev) {
+		free(rp->next);
+		paper = rp;
+	}
+	free(paper);
+	
+	Jumpmap *_jm_node, *_jm_tmp;
+	HASH_ITER(hh, _jm_head, _jm_node, _jm_tmp) {
+		HASH_DEL(_jm_head, _jm_node);
+		free(_jm_node);
     }
 	
-	char *_res = (char *)malloc(utstring_len(result)+1);
-	strcpy(_res, utstring_body(result));
-	utstring_free(result);
-
-	return _res;
+	return utstring_body(result);
 }
 
 #include <sys/stat.h>
@@ -178,7 +161,7 @@ int main(int argc, char *argv[]) {
 		}
 	}
 
-	Execute_file("../esolang/_test/mandelbrot.bf");
+	//Execute_file("../esolang/_test/mandelbrot.bf");
 	//Execute_file("../esolang/_test/awib.bf");
 	//Execute_file("../esolang/_test/long.bf");
 
