@@ -31,7 +31,7 @@ static const UT_icd ut_ull_icd UTARRAY_UNUSED = {sizeof(ull),NULL,NULL,NULL};
 struct Jumpmap {
 	ull to_jump_to;
 	
-	ull sp;
+	ull id;
 	UT_hash_handle hh;
 };
 typedef struct Jumpmap Jumpmap;
@@ -66,9 +66,9 @@ char *Execute(const char *bfcode) {
 						if (!depth--) {
 							if (utarray_len(loop)) {
 								_jm_node = (Jumpmap *)malloc(sizeof *_jm_node);
-								_jm_node->sp = sp;
+								_jm_node->id = sp;
 								_jm_node->to_jump_to = i;
-								HASH_ADD(hh, _jm_head, sp, sizeof(ull), _jm_node);
+								HASH_ADD(hh, _jm_head, id, sizeof(ull), _jm_node);
 							}
 							sp = i;
 							break;
