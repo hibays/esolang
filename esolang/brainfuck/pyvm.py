@@ -80,7 +80,7 @@ def nRunBf(code) :
 	note: the Paper based on dict, so needn't apply memory at start
 	'''
 	res = bytearray()
-	code = middleopt(code)
+	code = middleopt(initopt(code))
 	codelen, codepos = len(code), 0
 	paper = Paper()
 	loop = []

@@ -19,12 +19,39 @@ endif()
 
 project(c-ire)
 
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ../esolang/_exec)
+include_directories(include)
+include_directories(include/uthash/src)
 
-include_directories(src/uthash)
+set(MI_BUILD_SHARED OFF)
+set(MI_BUILD_OBJECT OFF)
+set(MI_BUILD_STATIC ON)
+set(MI_BUILD_TESTS OFF)
+set(MI_OPT_ARCH ON)
+set(MI_NO_USE_CXX ON)
+add_subdirectory(src/mimalloc EXCLUDE_FROM_ALL)
+
+# Brainfuck interpreter library and command line tool
 
 add_library(cbfi SHARED src/cbfi.c)
-#target_link_libraries(cbfi gc)
+target_link_libraries(cbfi PUBLIC mimalloc-static)
 
-add_executable(cbfi-cl src/cbfi.c)
-#target_link_libraries(cbfi-cl gc)
+add_executable(cbfi-cl src/cbfi-cl.c)
+target_link_libraries(cbfi-cl PUBLIC cbfi)
+
+set(CMAKE_INSTALL_PREFIX "../esolang/_exec")
+
+install(TARGETS cbfi
+    RUNTIME DESTINATION bin
+    LIBRARY DESTINATION lib
+    ARCHIVE DESTINATION lib
+)
+
+install(TARGETS cbfi-cl
+    RUNTIME DESTINATION bin
+)
+
+# 安装头文件
+install(FILES 
+    include/cbfi.h
+    DESTINATION include
+)

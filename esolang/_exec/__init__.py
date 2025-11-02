@@ -2,7 +2,8 @@ import sys
 import warnings
 from pathlib import Path
 
-_self_dir = Path(__file__).parent
+# This module is used to search for the shared library. (depth = 1)
+_self_dir = Path(__file__).parent.joinpath('bin')
 
 def get_shared_lib(name: str)-> str :
 	if sys.platform.startswith('win32') :

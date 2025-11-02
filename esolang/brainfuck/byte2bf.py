@@ -2,6 +2,46 @@ __all__ = ['encode']
 
 from .bfparser import Paper
 
+def _encode_f_js(data: bytes) :
+	# From https://codegolf.stackexchange.com/questions/5418/brainf-golfer/5440#5440
+	def closest(num, arr) :
+		arr2 = tuple(map(lambda n: abs(num-n), arr))
+		return arr[arr2.index(min(arr2))]
+
+	def buildBaseTable(arr) :
+		out = bytearray()
+		out.extend(b'+'*10);
+		out.extend(b'[')
+		for i in arr :
+			out.extend(b'>')
+			out.extend(b'+'*(i//10))
+		out.extend(b'<'*len(arr))
+		out.extend(b'-')
+
+		out.extend(b']')
+		return out
+
+	baseTable = bytearray(map(lambda c: round(c/10) * 10, data))
+	baseTable = bytearray(i for idx, i in enumerate(baseTable) if baseTable.index(i) == idx)
+	
+	code = buildBaseTable(baseTable)
+
+	pos = -1
+	for charCode in data :
+		bestNum = closest(charCode, baseTable)
+		bestPos = baseTable.index(bestNum)
+
+		moveChar = b'>' if pos < bestPos else b'<'
+		code.extend(moveChar*(abs(pos - bestPos)))
+		pos = bestPos
+
+		opChar = b'+' if baseTable[pos] < charCode else b'-'
+		code.extend(opChar*(abs(baseTable[pos] - charCode)))
+		code.extend(b'.')
+		baseTable[pos] = charCode
+
+	return code
+
 def encode(data: bytes, mode=2) :
 	'''
 	mode:
@@ -9,7 +49,7 @@ def encode(data: bytes, mode=2) :
 		1 - program use only one cell to print
 		2 - use motion bit add/sub technology optimize code
 		3 - translated from JS implementation
-		4 - combined bf add and mul to optimize code
+		4 - combined bf add and mul to optimize code # TODO
 	'''
 	code = bytearray()
 	
@@ -55,7 +95,7 @@ def encode(data: bytes, mode=2) :
 				ptr.insert(0, 0)
 	
 	elif mode == 3 :
-		...
+		code = _encode_f_js(data)
 	
 	elif mode == 4 :
 		...

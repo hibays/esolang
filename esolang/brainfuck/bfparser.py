@@ -91,6 +91,38 @@ def initopt(code: str, _p=reCOMPILE(r'[^-<>+\[\].,]+')) :
 from array import array
 IRTYPE = 'h'
 
+def translate(code) :
+	'''将brainfuck代码无操作转化为中间状态'''
+	state = array(IRTYPE, (0,))
+	for char in code :
+		if char == '[' :
+			state[-1] = 2
+			state.append(0)
+		elif char == ']' :
+			state[-1] = -2
+			state.append(0)
+		elif char == '<' :
+			state[-1] = -1
+			state.append(0)
+		elif char == '>' :
+			state[-1] = 1
+			state.append(0)
+		elif char == '+' :
+			state[-1] = 3
+			state.append(0)
+		elif char == '-' :
+			state[-1] = -3
+			state.append(0)
+		elif char == '.' :
+			state[-1] = 4
+			state.append(0)
+		elif char == ',' :
+			state[-1] = -4
+			state.append(0)
+		elif char == '0' :
+			state[-1] = 0
+			state.append(0)
+
 def middleopt(code) :
 	'''将brainfuck代码转为中间状态输出
 	note: 输入必须是经过initopt的brainfuck程序
@@ -109,6 +141,9 @@ def middleopt(code) :
 			12位为单元格偏移量(通常为0)
 		5 - 乘法操作
 			TODO
+		6 - 复合操作
+			TODO
+		7 - 保留备用
 	'''
 	state = array(IRTYPE, (0,))
 	try :
@@ -172,9 +207,9 @@ class BrainfuckIR(object) :
 		if code is None :
 			self.ir = array(IRTYPE)
 		else :
-			self.load_bf_code(code)
+			self.load_bfcode(code)
 
-	def load_bf_code(self, bf_code) :
+	def load_bfcode(self, bf_code) :
 		self.ir = middleopt(initopt(bf_code))
 		
 	def load(self, file) :

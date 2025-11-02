@@ -7,5 +7,5 @@ except :
     cRunBF = None
 
 from .pyvm import RunBF as pyRunBF
-if not cRunBF :
+if cRunBF is None:
     RunBF = pyRunBF

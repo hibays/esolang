@@ -1,0 +1,42 @@
+[build-system]
+requires = ["scikit-build-core"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "esolang"
+version = "0.1.0"
+description = "A collection of esoteric language interpreters"
+authors = [
+    {name = "Hibays", email = "hibays@hibays.com"},
+]
+readme = "Readme.md"
+requires-python = ">=3.8"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "cffi",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
+
+[project.urls]
+Homepage = "https://github.com/hibays/esolang"
+"Bug Tracker" = "https://github.com/hibays/esolang/issues"
+
+[tool.scikit-build]
+cmake.build-type = "Release"
+sdist.include = ["CMakeLists.txt", "src/**", "include/**"]
+wheel.install-dir = "esolang/_exec"
+sdist.exclude = ["build/**", ".vscode/**"]

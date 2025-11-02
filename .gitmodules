@@ -1,0 +1,6 @@
+[submodule "src/mimalloc"]
+	path = src/mimalloc
+	url = https://github.com/microsoft/mimalloc
+[submodule "include/uthash"]
+	path = include/uthash
+	url = https://github.com/troydhanson/uthash

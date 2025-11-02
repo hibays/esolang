@@ -8,47 +8,35 @@ Template2 = '''#include <stdio.h>
 typedef struct node Node;
 struct node {{
 	unsigned char val;
-	Node *last, *next;
+	Node *prev, *next;
 }};
 
-Node *mknode(unsigned char val, Node *last, Node *next) {{
+Node *mknode(unsigned char val, Node *prev, Node *next) {{
 	Node *nnode = (Node *)malloc(sizeof(Node));
 	
 	nnode->val  = val;
-	nnode->last = last;
+	nnode->prev = prev;
 	nnode->next = next;
 	
 	return nnode;
 }}
 
-void rmove(Node **paper) {{
-	if (!(*paper)->next)
-		(*paper)->next = mknode(0, *paper, NULL);
-	*paper = (*paper)->next;
-}}
+#define rmove(paper) \\
+	if (!paper->next) paper->next = mknode(0, paper, NULL); \\
+	paper = paper->next;
 
-void lmove(Node **paper) {{
-	if (!(*paper)->last)
-		(*paper)->last = mknode(0, NULL, *paper);
-	*paper = (*paper)->last;
-}}
+#define lmove(paper) \\
+	if (!paper->prev) paper->prev = mknode(0, NULL, paper); \\
+	paper = paper->prev;
 
 int main() {{
 	Node *paper = mknode(0, NULL, NULL);
 	
 	{0}
-
-	if (paper->next) {{
-		Node *r = paper->next;
-		while (r->next) {{
-			r = r->next;
-			free(r->last);
-		}}
-		free(r);
-	}}
-	while (paper->last) {{
-		paper = paper->last;
-		free(paper->next);
+	for (; paper->next; paper = paper->next);
+	for (Node *rp=paper->prev; rp; rp=paper->prev) {{
+		free(rp->next);
+		paper = rp;
 	}}
 	free(paper);
 
@@ -60,14 +48,13 @@ Template = '''#include <stdio.h>
 #include <string.h>
 
 int main() {{
-	/*unsigned char *ptr = malloc({0});
+	unsigned char *ptr = malloc({0});
+	unsigned char *ori_ptr = ptr;
 	memset(ptr, '\\0', {0});
-	ptr += {0} >> 1;*/
-	unsigned char paper[{0}] = {{0}};
-	unsigned char *ptr = &paper[{0} >> 1];
+	ptr += {0} >> 1;
 	
 	{1}
-	//free(ptr);
+	free(ori_ptr);
 	return 0;
 }}'''
 
@@ -92,9 +79,9 @@ def compile(code, Template=Template2) :
 				(b'paper->val = getchar();',)*-i))
 		elif op == 1 : # <>
 			ccode.extend(depth.join(
-				(b'rmove(&paper);',)*i
+				(b'rmove(paper);',)*i
 				if i > 0 else
-				(b'lmove(&paper);',)*-i))
+				(b'lmove(paper);',)*-i))
 		elif op == 2 : # []
 			if i > 0 :
 				for _ in range(i) :
@@ -112,13 +99,13 @@ def compile(code, Template=Template2) :
 		elif op == 4 : # set value to zero
 			if i :
 				ccode.extend(depth.join((
-					(b'rmove(&paper);',)*i +
+					(b'rmove(paper);',)*i +
 					(b'paper->val = 0;',) + 
-					(b'lmove(&paper);',)*i)
+					(b'lmove(paper);',)*i)
 					if i > 0 else (
-					(b'lmove(&paper);',)*-i +
+					(b'lmove(paper);',)*-i +
 					(b'paper->val = 0;',) + 
-					(b'rmove(&paper);',)*-i)
+					(b'rmove(paper);',)*-i)
 				))
 					
 			else :
