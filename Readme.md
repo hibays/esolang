@@ -1,24 +1,79 @@
 # esolang
 
-A collection of esoteric language interpreters.
+[中文](README_zh.md) | English
+
+A collection of interpreters for various esoteric programming languages.  
+This package includes interpreters for multiple esoteric programming languages. Currently supported languages include:
+
+- Brainfuck
+- Other esoteric languages (planned)
+
+Each interpreter comes with a corresponding Python module and a command-line tool.  
+You can directly import and use the modules, or use the command-line tools to execute programs.
+
+To accelerate interpreter execution, we use CFFI to bind with C code.
+
+## Usage Example
+
+```python
+from esolang.brainfuck import RunBF
+
+# Execute Brainfuck code
+result = RunBF("++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.>---.+++++++..+++.>>.<-.<.+++.------.--------.>>+.>++.")
+print(result)  # Output: Hello World!
+```
+
+You can also use the command-line tool to execute programs:
+
+```sh
+esolang-brainfuck --file ../esolang/_test/hello.bf
+```
 
 ## Installation
 
-To install the esolang package, you can use `pip`:
+You can install the esolang package using `pip`:
 
 ```sh
 pip install esolang
 ```
 
-or install from source:
+Or install from source:
 
 ```sh
 pip install git+https://github.com/hibays/esolang.git
 ```
 
-## Building the esolang package
+## Local Development
 
-This package uses CMake to build the C code and CFFI to create Python bindings.
+### Test Build
+
+Before performing a test build, ensure you have CMake and a C compiler installed.
+
+```sh
+mkdir build
+cd build && cmake .. --Config Release && cmake --build . --target install && cd ..
+```
+
+After the test build completes, the binary files will be installed in the `esolang/_exec` directory, ready to be directly used by the Python modules via CFFI.
+
+You can even run the binary files directly in the `esolang/_exec/bin` directory, for example:
+
+```sh
+./esolang/_exec/bin/cbfi-cl ../esolang/_test/hello.bf
+./esolang/_exec/bin/cbfi-cl "++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.>---.+++++++..+++.>>.<-.<.+++.------.--------.>>+.>++."
+```
+
+Both commands will output `Hello World!` to the console.
+
+### Running Unit Tests
+
+```sh
+python -m pytest
+```
+
+## Building Distribution Packages
+
+This package uses CMake to compile the C code and CFFI to create Python bindings.
 
 ## Prerequisites
 
@@ -26,55 +81,12 @@ This package uses CMake to build the C code and CFFI to create Python bindings.
 - CMake 3.15 or higher
 - A C compiler (GCC, Clang, or MSVC)
 
-## Building from source
+## Building from Source
 
-1. Clone the repository:
+To build a Wheel package from source, clone the repository and use uv to build the wheel:
 
 ```sh
 git clone https://github.com/hibays/esolang.git
 cd esolang
-```
-
-2. Install the build dependencies:
-
-```sh
-pip install -e .
-```
-
-3. Build the package:
-
-```sh
-python setup.py build
-```
-
-4. Test the installation:
-
-```sh
-python test_cffi.py
-```
-
-## Building a wheel
-
-To build a wheel distribution:
-
-1. Build the package:
-
-```sh
-python setup.py bdist_wheel
-```
-
-2. The wheel will be located in the `dist` directory.
-
-## Usage
-
-```python
-from esolang.brainfuck import execute, execute_file
-
-# Execute Brainfuck code
-result = execute("++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.>---.+++++++..+++.>>.<-.<.+++.------.--------.>>+.>++.")
-print(result)  # Output: Hello World!
-
-# Execute a Brainfuck file
-result = execute_file("path/to/program.bf")
-print(result)
+uv build
 ```
